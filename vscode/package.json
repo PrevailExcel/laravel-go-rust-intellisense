@@ -2,7 +2,7 @@
   "name": "laravel-go-rust-intellisense",
   "displayName": "Laravel Go & Rust IntelliSense",
   "description": "IntelliSense for Laravel Go and Laravel Rust: autocomplete, go to definition and checks for Inertia pages, route names, views, env keys and database tables.",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "publisher": "prevailexcel",
   "author": {
     "name": "Prevail Ejimadu",
@@ -103,7 +103,11 @@
         },
         "laravelGoRust.trace.server": {
           "type": "string",
-          "enum": ["off", "messages", "verbose"],
+          "enum": [
+            "off",
+            "messages",
+            "verbose"
+          ],
           "default": "off",
           "description": "Trace the communication with the language server."
         }
@@ -122,8 +126,9 @@
   "devDependencies": {
     "@types/node": "^20.19.0",
     "@types/vscode": "1.85.0",
-    "@vscode/vsce": "^3.6.0",
+    "@vscode/vsce": "^4.1.1",
     "esbuild": "^0.25.0",
+    "ovsx": "^1.5.0",
     "typescript": "^5.9.0"
   }
 }

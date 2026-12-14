@@ -187,7 +187,7 @@ python3 tests/lsp_smoke_rust.py target/debug/laravel-go-rust-ls
 
 `server/tests/fixtures/` holds a Go app and a Rust app, each with a known list of mistakes. The tests also require that nothing else is reported. The parsers follow the framework sources (go.laravel.com and laravel-rust v0.3.0). Both frameworks are in beta, so expect adapter updates as their APIs change.
 
-Release: push a `v*` tag. [`release.yml`](.github/workflows/release.yml) builds the server for Linux, macOS and Windows (x64 and arm64), one VS Code extension per platform, and the JetBrains plugin. It creates the GitHub release, and it publishes to the VS Code Marketplace, Open VSX, JetBrains Marketplace and crates.io where those tokens are set.
+Release: push a `v*` tag. [`release.yml`](.github/workflows/release.yml) builds the server for Linux, macOS and Windows (x64 and arm64), one VS Code extension per platform, and the JetBrains plugin. It creates the GitHub release and publishes to the VS Code Marketplace with Trusted Publishing (no token), and to Open VSX (`OVSX_PAT`, or Trusted Publishing with the `OVSX_TRUSTED_PUBLISHING=true` repository variable), JetBrains Marketplace (`JETBRAINS_MARKETPLACE_TOKEN`) and crates.io (`CARGO_REGISTRY_TOKEN`) when those are set.
 
 ## License
 

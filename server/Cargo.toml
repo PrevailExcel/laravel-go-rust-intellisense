@@ -1,6 +1,6 @@
 [package]
 name = "laravel-go-rust-ls"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
 description = "Laravel Go & Rust IntelliSense: a language server for Laravel Go and Laravel Rust apps (Inertia pages, routes, views, env keys, tables)"
 license = "MIT"

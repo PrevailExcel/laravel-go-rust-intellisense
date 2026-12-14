@@ -1,6 +1,6 @@
 //! Runs the application's own `route:list --json` for exact route data.
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
 
@@ -42,12 +42,59 @@ pub fn command_for(framework: Framework, custom: Option<&str>) -> Vec<String> {
 }
 
 fn which(bin: &str) -> bool {
-    let Some(paths) = std::env::var_os("PATH") else {
-        return false;
-    };
-    std::env::split_paths(&paths).any(|dir| {
+    locate(bin).is_some()
+}
+
+/// Finds a program on PATH, then in the folders Go, Rust and the Laravel CLI
+/// install to. Editors started from a desktop menu often don't get the PATH
+/// a shell profile sets, so `go` or `cargo` can be missing from PATH there.
+pub fn locate(bin: &str) -> Option<PathBuf> {
+    let candidate = Path::new(bin);
+    if candidate.components().count() > 1 {
+        return candidate.is_file().then(|| candidate.to_path_buf());
+    }
+    let mut dirs: Vec<PathBuf> = std::env::var_os("PATH")
+        .map(|p| std::env::split_paths(&p).collect())
+        .unwrap_or_default();
+    let home = std::env::var_os("HOME")
+        .or_else(|| std::env::var_os("USERPROFILE"))
+        .map(PathBuf::from);
+    if let Some(home) = &home {
+        for rel in [
+            "go/bin",
+            ".cargo/bin",
+            ".local/bin",
+            ".config/composer/vendor/bin",
+            ".composer/vendor/bin",
+            ".local/go/bin",
+        ] {
+            dirs.push(home.join(rel));
+        }
+        // Go versions installed with `go install golang.org/dl/goX` live in ~/sdk/goX/bin.
+        if let Ok(entries) = std::fs::read_dir(home.join("sdk")) {
+            let mut sdks: Vec<PathBuf> = entries.flatten().map(|e| e.path().join("bin")).collect();
+            sdks.sort();
+            dirs.extend(sdks.into_iter().rev());
+        }
+    }
+    for dir in [
+        "/usr/local/go/bin",
+        "/usr/lib/go/bin",
+        "/opt/homebrew/bin",
+        "/usr/local/bin",
+        "/snap/bin",
+        "C:\\Program Files\\Go\\bin",
+    ] {
+        dirs.push(PathBuf::from(dir));
+    }
+    dirs.into_iter().find_map(|dir| {
         let p = dir.join(bin);
-        p.is_file() || p.with_extension("exe").is_file()
+        if p.is_file() {
+            Some(p)
+        } else {
+            let exe = p.with_extension("exe");
+            exe.is_file().then_some(exe)
+        }
     })
 }
 
@@ -58,7 +105,28 @@ pub fn run(
     timeout: Duration,
 ) -> Result<Vec<RouteDef>, String> {
     let cmd = command_for(framework, custom);
-    let mut child = Command::new(&cmd[0])
+    let Some(program) = locate(&cmd[0]) else {
+        let example = match framework {
+            Framework::Go => "/usr/local/go/bin/go run . route:list --json",
+            Framework::Rust => "/home/you/.cargo/bin/cargo run --quiet -- route:list --json",
+        };
+        return Err(format!(
+            "`{}` wasn't found on PATH or in the usual install folders. Set laravelGoRust.routeListCommand (routeListCommand in other editors) to the full path, such as `{example}`. Run `which {}` in a terminal to find it.",
+            cmd[0], cmd[0]
+        ));
+    };
+    let mut command = Command::new(&program);
+    // Put the program's folder first on PATH so tools it starts (rustc, the Go compiler) are found too.
+    if let Some(dir) = program.parent() {
+        let mut paths = vec![dir.to_path_buf()];
+        if let Some(existing) = std::env::var_os("PATH") {
+            paths.extend(std::env::split_paths(&existing));
+        }
+        if let Ok(joined) = std::env::join_paths(paths) {
+            command.env("PATH", joined);
+        }
+    }
+    let mut child = command
         .args(&cmd[1..])
         .current_dir(root)
         .stdin(Stdio::null())
@@ -126,6 +194,39 @@ pub fn parse(stdout: &str) -> Option<Vec<RouteDef>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn locates_programs_off_path() {
+        let dir = std::env::temp_dir().join("lgr-locate-test");
+        let bin = dir.join("go/bin");
+        std::fs::create_dir_all(&bin).unwrap();
+        std::fs::write(bin.join("fake-go-tool"), "").unwrap();
+        let old_home = std::env::var_os("HOME");
+        let old_path = std::env::var_os("PATH");
+        unsafe {
+            std::env::set_var("HOME", &dir);
+            std::env::set_var("PATH", "/nonexistent");
+        }
+        let found = locate("fake-go-tool");
+        assert!(locate("definitely-not-a-real-tool").is_none());
+        unsafe {
+            if let Some(h) = old_home {
+                std::env::set_var("HOME", h)
+            }
+            if let Some(p) = old_path {
+                std::env::set_var("PATH", p)
+            }
+        }
+        assert_eq!(found, Some(bin.join("fake-go-tool")));
+        let err = run(
+            &dir,
+            Framework::Go,
+            Some("definitely-not-a-real-tool route:list --json"),
+            Duration::from_secs(5),
+        )
+        .unwrap_err();
+        assert!(err.contains("which definitely-not-a-real-tool"), "{err}");
+    }
 
     #[test]
     fn reads_go_and_rust_rows() {
