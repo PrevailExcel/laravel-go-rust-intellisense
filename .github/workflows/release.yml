@@ -19,8 +19,8 @@ jobs:
         include:
           - { target: x86_64-unknown-linux-gnu, os: ubuntu-22.04, vsce: linux-x64 }
           - { target: aarch64-unknown-linux-gnu, os: ubuntu-22.04-arm, vsce: linux-arm64 }
-          - { target: x86_64-apple-darwin, os: macos-13, vsce: darwin-x64 }
-          - { target: aarch64-apple-darwin, os: macos-14, vsce: darwin-arm64 }
+          - { target: x86_64-apple-darwin, os: macos-latest, vsce: darwin-x64 }
+          - { target: aarch64-apple-darwin, os: macos-latest, vsce: darwin-arm64 }
           - { target: x86_64-pc-windows-msvc, os: windows-latest, vsce: win32-x64 }
     runs-on: ${{ matrix.os }}
     steps:
