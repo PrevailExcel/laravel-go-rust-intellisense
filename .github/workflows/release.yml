@@ -1,0 +1,156 @@
+name: Release
+
+# Push a tag like v0.1.0. Publishing steps run only when their secret is set:
+# VSCE_PAT (VS Code Marketplace), OVSX_PAT (Open VSX), JETBRAINS_MARKETPLACE_TOKEN,
+# CARGO_REGISTRY_TOKEN (crates.io).
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  server:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { target: x86_64-unknown-linux-gnu, os: ubuntu-22.04, vsce: linux-x64 }
+          - { target: aarch64-unknown-linux-gnu, os: ubuntu-22.04-arm, vsce: linux-arm64 }
+          - { target: x86_64-apple-darwin, os: macos-13, vsce: darwin-x64 }
+          - { target: aarch64-apple-darwin, os: macos-14, vsce: darwin-arm64 }
+          - { target: x86_64-pc-windows-msvc, os: windows-latest, vsce: win32-x64 }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+      - run: cargo build --release --target ${{ matrix.target }}
+        working-directory: server
+      - name: Package (unix)
+        if: runner.os != 'Windows'
+        run: |
+          mkdir -p dist
+          cp server/target/${{ matrix.target }}/release/laravel-go-rust-ls dist/
+          tar -czf laravel-go-rust-ls-${{ matrix.target }}.tar.gz -C dist laravel-go-rust-ls
+      - name: Package (windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dist | Out-Null
+          Copy-Item server/target/${{ matrix.target }}/release/laravel-go-rust-ls.exe dist/
+          Compress-Archive -Path dist/laravel-go-rust-ls.exe -DestinationPath laravel-go-rust-ls-${{ matrix.target }}.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: server-${{ matrix.target }}
+          path: |
+            laravel-go-rust-ls-${{ matrix.target }}.tar.gz
+            laravel-go-rust-ls-${{ matrix.target }}.zip
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bin-${{ matrix.target }}
+          path: dist/
+
+  vscode:
+    needs: server
+    runs-on: ubuntu-latest
+    env:
+      VSCE_PAT: ${{ secrets.VSCE_PAT }}
+      OVSX_PAT: ${{ secrets.OVSX_PAT }}
+    strategy:
+      matrix:
+        include:
+          - { target: x86_64-unknown-linux-gnu, vsce: linux-x64, exe: laravel-go-rust-ls }
+          - { target: aarch64-unknown-linux-gnu, vsce: linux-arm64, exe: laravel-go-rust-ls }
+          - { target: x86_64-apple-darwin, vsce: darwin-x64, exe: laravel-go-rust-ls }
+          - { target: aarch64-apple-darwin, vsce: darwin-arm64, exe: laravel-go-rust-ls }
+          - { target: x86_64-pc-windows-msvc, vsce: win32-x64, exe: laravel-go-rust-ls.exe }
+    defaults:
+      run:
+        working-directory: vscode
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: actions/download-artifact@v4
+        with:
+          name: bin-${{ matrix.target }}
+          path: vscode/server
+      - run: chmod +x server/${{ matrix.exe }} || true
+      - run: npm ci
+      - run: npx vsce package --target ${{ matrix.vsce }} --no-dependencies -o laravel-go-rust-intellisense-${{ matrix.vsce }}.vsix
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vsix-${{ matrix.vsce }}
+          path: vscode/*.vsix
+      - name: Publish to VS Code Marketplace
+        if: startsWith(github.ref, 'refs/tags/') && env.VSCE_PAT != ''
+        run: npx vsce publish --packagePath laravel-go-rust-intellisense-${{ matrix.vsce }}.vsix
+      - name: Publish to Open VSX
+        if: startsWith(github.ref, 'refs/tags/') && env.OVSX_PAT != ''
+        run: npx --yes ovsx publish laravel-go-rust-intellisense-${{ matrix.vsce }}.vsix -p "$OVSX_PAT"
+
+  jetbrains:
+    needs: server
+    runs-on: ubuntu-latest
+    env:
+      JETBRAINS_MARKETPLACE_TOKEN: ${{ secrets.JETBRAINS_MARKETPLACE_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.14'
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: bin-*
+          path: jetbrains/bin
+      - name: Arrange bundled binaries as bin/<target>/
+        working-directory: jetbrains/bin
+        run: for d in bin-*; do mv "$d" "${d#bin-}"; done; ls -R
+      - run: gradle buildPlugin
+        working-directory: jetbrains
+      - uses: actions/upload-artifact@v4
+        with:
+          name: jetbrains-plugin
+          path: jetbrains/build/distributions/*.zip
+      - name: Publish to JetBrains Marketplace
+        if: startsWith(github.ref, 'refs/tags/') && env.JETBRAINS_MARKETPLACE_TOKEN != ''
+        run: gradle publishPlugin
+        working-directory: jetbrains
+
+  release:
+    needs: [server, vscode, jetbrains]
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          files=$(find artifacts \( -path '*/server-*/*' -o -path '*/vsix-*/*' -o -path '*/jetbrains-plugin/*' \) -type f)
+          gh release create "${GITHUB_REF_NAME}" $files --repo "${GITHUB_REPOSITORY}" --title "${GITHUB_REF_NAME}" --generate-notes
+
+  crate:
+    needs: release
+    runs-on: ubuntu-latest
+    env:
+      CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Publish to crates.io
+        if: env.CARGO_REGISTRY_TOKEN != ''
+        run: cargo publish --allow-dirty
+        working-directory: server

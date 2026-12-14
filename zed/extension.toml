@@ -1,0 +1,11 @@
+id = "laravel-go-rust-intellisense"
+name = "Laravel Go & Rust IntelliSense"
+description = "Autocomplete, go to definition and checks for Inertia pages, route names, views, env keys and tables in Laravel Go and Laravel Rust apps."
+version = "0.1.0"
+schema_version = 1
+authors = ["Prevail Ejimadu <github.com/PrevailExcel>"]
+repository = "https://github.com/PrevailExcel/laravel-go-rust-intellisense"
+
+[language_servers.laravel-go-rust]
+name = "Laravel Go & Rust IntelliSense"
+languages = ["Go", "Rust", "HTML"]

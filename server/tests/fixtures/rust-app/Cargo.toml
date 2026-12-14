@@ -1,0 +1,10 @@
+[package]
+name = "fixture-app"
+version = "0.1.0"
+edition = "2024"
+
+[lib]
+name = "app"
+
+[dependencies]
+laravel-rust = { version = "0.3" }

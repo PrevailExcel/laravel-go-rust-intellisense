@@ -1,0 +1,22 @@
+<idea-plugin>
+    <id>dev.prevailexcel.laravel-go-rust-intellisense</id>
+    <name>Laravel Go &amp; Rust IntelliSense</name>
+    <vendor url="https://github.com/PrevailExcel">Prevail Ejimadu</vendor>
+    <description><![CDATA[
+    <p>IntelliSense for <b>Laravel Go</b> and <b>Laravel Rust</b> applications: completion, go to definition,
+    hover, find usages, error checks and quick fixes for the Laravel strings the compiler can't check.</p>
+    <ul>
+      <li>Inertia page names (<code>inertia.Render</code>, <code>inertia::render</code>, <code>route.Inertia</code>)</li>
+      <li>Route names (<code>urls.Route</code>, <code>web.RedirectRoute</code>, <code>RouteIs</code>) and routes in templates</li>
+      <li>View names, env keys, and tables and columns in validation rules</li>
+      <li>Exact routes from your app's <code>route:list --json</code></li>
+    </ul>
+    <p>Runs next to GoLand's and RustRover's own Go and Rust support. Community project, not affiliated with Laravel.</p>
+    ]]></description>
+    <depends>com.intellij.modules.platform</depends>
+    <depends>com.intellij.modules.lsp</depends>
+    <extensions defaultExtensionNs="com.intellij">
+        <platform.lsp.serverSupportProvider implementation="dev.prevailexcel.laravelgorust.LaravelGoRustLspServerSupportProvider"/>
+        <notificationGroup id="Laravel Go &amp; Rust IntelliSense" displayType="BALLOON"/>
+    </extensions>
+</idea-plugin>

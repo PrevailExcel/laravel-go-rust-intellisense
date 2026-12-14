@@ -1,0 +1,29 @@
+[package]
+name = "laravel-go-rust-ls"
+version = "0.1.0"
+edition = "2024"
+description = "Laravel Go & Rust IntelliSense: a language server for Laravel Go and Laravel Rust apps (Inertia pages, routes, views, env keys, tables)"
+license = "MIT"
+repository = "https://github.com/PrevailExcel/laravel-go-rust-intellisense"
+keywords = ["laravel", "lsp", "language-server", "golang", "inertia"]
+categories = ["development-tools"]
+readme = "../README.md"
+
+[dependencies]
+anyhow = "1.0.105"
+crossbeam-channel = "0.5.17"
+lsp-server = "0.7"
+lsp-types = "0.95"
+regex = "1.13.2"
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
+tree-sitter = "0.27.2"
+tree-sitter-go = "0.25.0"
+tree-sitter-rust = "0.24.2"
+walkdir = "3.1.1"
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true
+opt-level = 3

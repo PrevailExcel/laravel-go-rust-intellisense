@@ -1,0 +1,10 @@
+server/target
+zed/target
+vscode/node_modules
+vscode/dist
+vscode/server
+*.vsix
+jetbrains/.gradle
+jetbrains/build
+jetbrains/bin
+.DS_Store

@@ -1,0 +1,129 @@
+{
+  "name": "laravel-go-rust-intellisense",
+  "displayName": "Laravel Go & Rust IntelliSense",
+  "description": "IntelliSense for Laravel Go and Laravel Rust: autocomplete, go to definition and checks for Inertia pages, route names, views, env keys and database tables.",
+  "version": "0.1.0",
+  "publisher": "prevailexcel",
+  "author": {
+    "name": "Prevail Ejimadu",
+    "url": "https://github.com/PrevailExcel"
+  },
+  "license": "MIT",
+  "icon": "images/icon.png",
+  "galleryBanner": {
+    "color": "#16161A",
+    "theme": "dark"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/PrevailExcel/laravel-go-rust-intellisense"
+  },
+  "bugs": {
+    "url": "https://github.com/PrevailExcel/laravel-go-rust-intellisense/issues"
+  },
+  "homepage": "https://github.com/PrevailExcel/laravel-go-rust-intellisense#readme",
+  "sponsor": {
+    "url": "https://github.com/sponsors/PrevailExcel"
+  },
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Programming Languages",
+    "Linters",
+    "Other"
+  ],
+  "keywords": [
+    "laravel",
+    "laravel go",
+    "laravel rust",
+    "laravel for go",
+    "laravel for rust",
+    "golang",
+    "go",
+    "rust",
+    "inertia",
+    "intellisense",
+    "autocomplete",
+    "routes",
+    "ide helper",
+    "language server"
+  ],
+  "activationEvents": [
+    "workspaceContains:**/go.mod",
+    "workspaceContains:**/Cargo.toml"
+  ],
+  "main": "./dist/extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "laravelGoRust.refreshRoutes",
+        "title": "Refresh routes (route:list)",
+        "category": "Laravel Go & Rust"
+      },
+      {
+        "command": "laravelGoRust.restart",
+        "title": "Restart language server",
+        "category": "Laravel Go & Rust"
+      },
+      {
+        "command": "laravelGoRust.showOutput",
+        "title": "Show output",
+        "category": "Laravel Go & Rust"
+      }
+    ],
+    "configuration": {
+      "title": "Laravel Go & Rust IntelliSense",
+      "properties": {
+        "laravelGoRust.serverPath": {
+          "type": "string",
+          "default": "",
+          "markdownDescription": "Path to the `laravel-go-rust-ls` binary. Leave empty to use the one bundled with the extension, then `PATH`."
+        },
+        "laravelGoRust.routeList": {
+          "type": "boolean",
+          "default": true,
+          "markdownDescription": "Run your app's `route:list --json` in the background for exact route data, including routes from packages. Runs after start and after saving `.go`/`.rs` files."
+        },
+        "laravelGoRust.routeListCommand": {
+          "type": "string",
+          "default": "",
+          "markdownDescription": "Command to list routes as JSON. Default: `laravel route:list --json` when the Laravel CLI is installed, otherwise `go run . route:list --json` or `cargo run --quiet -- route:list --json`."
+        },
+        "laravelGoRust.routeListTimeoutSecs": {
+          "type": "number",
+          "default": 300,
+          "minimum": 10,
+          "markdownDescription": "Seconds to wait for `route:list` (Rust builds can be slow)."
+        },
+        "laravelGoRust.envInfo": {
+          "type": "boolean",
+          "default": true,
+          "markdownDescription": "Show an information note when code reads an optional env key that isn't in `.env.example`."
+        },
+        "laravelGoRust.trace.server": {
+          "type": "string",
+          "enum": ["off", "messages", "verbose"],
+          "default": "off",
+          "description": "Trace the communication with the language server."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "build": "esbuild src/extension.ts --bundle --outfile=dist/extension.js --external:vscode --format=cjs --platform=node --target=node18 --minify",
+    "typecheck": "tsc --noEmit",
+    "vscode:prepublish": "npm run typecheck && npm run build",
+    "package": "vsce package"
+  },
+  "dependencies": {
+    "vscode-languageclient": "^9.0.1"
+  },
+  "devDependencies": {
+    "@types/node": "^20.19.0",
+    "@types/vscode": "1.85.0",
+    "@vscode/vsce": "^3.6.0",
+    "esbuild": "^0.25.0",
+    "typescript": "^5.9.0"
+  }
+}
